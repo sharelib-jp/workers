@@ -17,10 +17,8 @@ type Config struct {
 	POSTGRES_SSLMODE  string
 
 	// Redis Configuration
-	REDIS_HOST     string
-	REDIS_PORT     string
-	REDIS_PASSWORD string
-	REDIS_DB       int
+	REDIS_HOST string
+	REDIS_PORT string
 
 	// HTTP Server Configuration
 	HTTP_PORT string
@@ -41,8 +39,6 @@ func (c *Config) Load() error {
 
 	c.REDIS_HOST = os.Getenv("REDIS_HOST")
 	c.REDIS_PORT = os.Getenv("REDIS_PORT")
-	c.REDIS_PASSWORD = os.Getenv("REDIS_PASSWORD")
-	c.REDIS_DB = 0
 
 	c.HTTP_PORT = os.Getenv("HTTP_PORT")
 
