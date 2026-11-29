@@ -1,6 +1,7 @@
 package config
 
 import (
+	"io"
 	"net/url"
 	"os"
 
@@ -17,11 +18,20 @@ type Config struct {
 	POSTGRES_SSLMODE  string
 
 	// Redis Configuration
-	REDIS_HOST string
-	REDIS_PORT string
+	REDIS_HOST      string
+	REDIS_PORT      string
+	REDIS_PASSWORD  string
+	REDIS_DB        int
+	REDIS_POOL_SIZE int
 
 	// HTTP Server Configuration
 	HTTP_PORT string
+
+	// log/slog Configuration
+	SLOG_LEVEL      string
+	SLOG_FORMAT     string
+	SLOG_ADD_SOURCE bool
+	SLOG_OUTPUT     io.Writer
 }
 
 func (c *Config) Load() error {
