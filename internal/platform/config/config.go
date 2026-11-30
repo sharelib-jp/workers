@@ -1,9 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"io"
 	"net/url"
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -51,6 +53,16 @@ func (c *Config) Load() error {
 	c.REDIS_PORT = os.Getenv("REDIS_PORT")
 
 	c.HTTP_PORT = os.Getenv("HTTP_PORT")
+
+	c.SLOG_LEVEL = os.Getenv("SLOG_LEVEL")
+	c.SLOG_FORMAT = os.Getenv("SLOG_FORMAT")
+	if v := os.Getenv("SLOG_ADD_SOURCE"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return fmt.Errorf("invalid SLOG_ADD_SOURCE: %w", err)
+		}
+		c.SLOG_ADD_SOURCE = b
+	}
 
 	return nil
 }

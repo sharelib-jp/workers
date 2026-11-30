@@ -3,9 +3,13 @@ package main
 import (
 	"context"
 	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/sharelib-jp/workers/internal/platform/config"
+	"github.com/sharelib-jp/workers/internal/platform/http"
 	"github.com/sharelib-jp/workers/internal/platform/logger"
 	"github.com/sharelib-jp/workers/internal/platform/postgres"
 	"github.com/sharelib-jp/workers/internal/platform/redis"
@@ -48,5 +52,18 @@ func main() {
 
 	if err := rdb.Set(ctx, "key", "value", 10*time.Minute).Err(); err != nil {
 		slog.Error("failed to set key", slog.Any("error", err))
+	}
+
+	sigCtx, cancel := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer cancel()
+
+	e := http.New(*config, sigCtx, appLogger)
+	sc := http.NewEchoStartConfig(*config)
+	if err := sc.Start(sigCtx, e); err != nil {
+		appLogger.Error("failed to start echo server", "error", err)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"runtime/debug"
+	"strings"
 
 	"github.com/sharelib-jp/workers/internal/platform/config"
 )
@@ -19,7 +20,7 @@ func randomHex(numBytes int) (string, error) {
 }
 
 func parseLogLevel(level string) slog.Level {
-	switch level {
+	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "debug":
 		return slog.LevelDebug
 	case "info":
@@ -75,7 +76,7 @@ func New(cfg config.Config) *slog.Logger {
 	}
 
 	var handler slog.Handler
-	if cfg.SLOG_FORMAT == "json" {
+	if strings.EqualFold(strings.TrimSpace(cfg.SLOG_FORMAT), "json") {
 		handler = slog.NewJSONHandler(cfg.SLOG_OUTPUT, opts)
 	} else {
 		handler = slog.NewTextHandler(cfg.SLOG_OUTPUT, opts)

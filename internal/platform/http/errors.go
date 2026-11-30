@@ -50,6 +50,10 @@ func (p *ProblemDetails) Error() string {
 	return fmt.Sprintf("%s: %s", p.Title, p.Detail)
 }
 
+func (p *ProblemDetails) StatusCode() int {
+	return p.Status
+}
+
 // NewDefaultError は、HTTPステータスコードと詳細メッセージを指定して、デフォルトのProblemDetailsを生成する
 func NewDefaultError(status int, detail string) *ProblemDetails {
 	return &ProblemDetails{
@@ -82,11 +86,14 @@ func NewNotImplementedError(status int, detail string, fieldErrors map[string]st
 	}
 }
 
-// toproblemDetails は任意のエラーを *ProblemDetails に変換する
+// toProblemDetails は任意のエラーを *ProblemDetails に変換する
 func toProblemDetails(err error, instancePath string) *ProblemDetails {
 	var pb *ProblemDetails
 	// ProblemDetails 型のエラーであればそのまま返却する
 	if errors.As(err, &pb) {
+		if pb.Status == 0 {
+			pb.Status = http.StatusInternalServerError
+		}
 		if pb.Type == "" {
 			pb.Type = TypeAboutBlank
 		}
@@ -102,14 +109,40 @@ func toProblemDetails(err error, instancePath string) *ProblemDetails {
 	// echo.HTTPError 形式のエラーであれば、ProblemDetails に変換する
 	var he *echo.HTTPError
 	if errors.As(err, &he) {
-		detail := fmt.Sprintf("%v", he.Message)
+		status := he.Code
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		detail := he.Message
+		if detail == "" {
+			detail = http.StatusText(status)
+		}
 		return &ProblemDetails{
 			Type:     TypeAboutBlank,
-			Title:    http.StatusText(he.Code),
-			Status:   he.Code,
+			Title:    http.StatusText(status),
+			Status:   status,
 			Detail:   detail,
 			Instance: instancePath,
 			Cause:    errors.Unwrap(he),
+		}
+	}
+
+	// echo.ErrNotFound などの echo.HTTPStatusCoder 実装エラーを ProblemDetails に変換する
+	var sc echo.HTTPStatusCoder
+	if errors.As(err, &sc) {
+		if status := sc.StatusCode(); status != 0 {
+			detail := http.StatusText(status)
+			if status >= http.StatusInternalServerError {
+				detail = "An unexpected error occurred."
+			}
+			return &ProblemDetails{
+				Type:     TypeAboutBlank,
+				Title:    http.StatusText(status),
+				Status:   status,
+				Detail:   detail,
+				Instance: instancePath,
+				Cause:    err,
+			}
 		}
 	}
 
