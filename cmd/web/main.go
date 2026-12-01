@@ -65,29 +65,36 @@ func main() {
 	)
 	defer cancel()
 
+	// Test asynq
+	tasks := []*asynq.Task{
+		asynq.NewTask("test:echo", []byte(`{"message":"hello"}`)),
+		asynq.NewTask("test:longsleep", []byte(`{}`)),
+		asynq.NewTask("test:ping", []byte(`{}`)),
+	}
+	for _, task := range tasks {
+		info, err := asynqClient.EnqueueContext(
+			ctx,
+			task,
+			asynq.Queue("test"),
+		)
+		if err != nil {
+			appLogger.Error("failed to enqueue task",
+				"type", task.Type(),
+				"error", err,
+			)
+			continue
+		}
+
+		appLogger.Info("task enqueued",
+			"type", task.Type(),
+			"id", info.ID,
+			"queue", info.Queue,
+		)
+	}
+
 	e := http.New(*config, sigCtx, appLogger)
 	sc := http.NewEchoStartConfig(*config)
 	if err := sc.Start(sigCtx, e); err != nil {
 		appLogger.Error("failed to start echo server", "error", err)
 	}
-
-	// Test asynq
-	task := asynq.NewTask(
-		"test:echo",
-		[]byte(`{"message":"hello"}`),
-	)
-
-	info, err := asynqClient.EnqueueContext(
-		ctx,
-		task,
-		asynq.Queue("test"),
-	)
-	if err != nil {
-		appLogger.Error(err.Error())
-	}
-
-	appLogger.Info("task enqueued",
-		"id", info.ID,
-		"queue", info.Queue,
-	)
 }

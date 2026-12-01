@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	taskqueue "github.com/sharelib-jp/workers/internal/platform/asynq"
 	"github.com/sharelib-jp/workers/internal/platform/config"
 	"github.com/sharelib-jp/workers/internal/platform/logger"
 	"github.com/sharelib-jp/workers/internal/platform/postgres"
@@ -45,6 +46,12 @@ func main() {
 		return
 	}
 	defer rdb.Close()
+
+	asynqServer := taskqueue.NewServer(rdb, appLogger)
+	mux := taskqueue.NewServeMux(appLogger)
+	if err := asynqServer.Run(mux); err != nil {
+		appLogger.Error("could not run server: %s", "error", err)
+	}
 
 	if err := rdb.Set(ctx, "key", "value", 10*time.Minute).Err(); err != nil {
 		slog.Error("failed to set key", slog.Any("error", err))
