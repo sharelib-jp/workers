@@ -8,6 +8,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/hibiken/asynq"
+	taskqueue "github.com/sharelib-jp/workers/internal/platform/asynq"
 	"github.com/sharelib-jp/workers/internal/platform/config"
 	"github.com/sharelib-jp/workers/internal/platform/http"
 	"github.com/sharelib-jp/workers/internal/platform/logger"
@@ -54,6 +56,8 @@ func main() {
 		slog.Error("failed to set key", slog.Any("error", err))
 	}
 
+	asynqClient := taskqueue.NewClient(rdb)
+
 	sigCtx, cancel := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -66,4 +70,24 @@ func main() {
 	if err := sc.Start(sigCtx, e); err != nil {
 		appLogger.Error("failed to start echo server", "error", err)
 	}
+
+	// Test asynq
+	task := asynq.NewTask(
+		"test:echo",
+		[]byte(`{"message":"hello"}`),
+	)
+
+	info, err := asynqClient.EnqueueContext(
+		ctx,
+		task,
+		asynq.Queue("test"),
+	)
+	if err != nil {
+		appLogger.Error(err.Error())
+	}
+
+	appLogger.Info("task enqueued",
+		"id", info.ID,
+		"queue", info.Queue,
+	)
 }

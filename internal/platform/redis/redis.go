@@ -12,12 +12,12 @@ import (
 func ConnectRedis(ctx context.Context, cfg config.Config) (*redis.Client, error) {
 	opt := &redis.Options{
 		Addr:         cfg.REDIS_HOST + ":" + cfg.REDIS_PORT,
-		Password:     cfg.POSTGRES_PASSWORD, // no password set
-		DB:           cfg.REDIS_DB,          // use default DB
-		PoolSize:     cfg.REDIS_POOL_SIZE,   // Set the maximum number of connections in the pool
-		DialTimeout:  5 * time.Second,       // Set the connection timeout
-		ReadTimeout:  5 * time.Second,       // Set the read timeout
-		WriteTimeout: 5 * time.Second,       // Set the write timeout
+		Password:     cfg.REDIS_PASSWORD,  // no password set
+		DB:           cfg.REDIS_DB,        // use default DB
+		PoolSize:     cfg.REDIS_POOL_SIZE, // Set the maximum number of connections in the pool
+		DialTimeout:  5 * time.Second,     // Set the connection timeout
+		ReadTimeout:  5 * time.Second,     // Set the read timeout
+		WriteTimeout: 5 * time.Second,     // Set the write timeout
 	}
 
 	client := redis.NewClient(opt)
@@ -26,6 +26,7 @@ func ConnectRedis(ctx context.Context, cfg config.Config) (*redis.Client, error)
 	defer cancel()
 
 	if err := client.Ping(pingCtx).Err(); err != nil {
+		_ = client.Close()
 		return nil, fmt.Errorf("failed to ping redis: %w", err)
 	}
 
