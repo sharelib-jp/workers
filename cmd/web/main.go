@@ -15,6 +15,7 @@ import (
 	"github.com/sharelib-jp/workers/internal/platform/logger"
 	"github.com/sharelib-jp/workers/internal/platform/postgres"
 	"github.com/sharelib-jp/workers/internal/platform/redis"
+	utilityAsynq "github.com/sharelib-jp/workers/internal/utility/asynq"
 )
 
 func main() {
@@ -66,16 +67,22 @@ func main() {
 	defer cancel()
 
 	// Test asynq
+	echoTask, err := utilityAsynq.CreateUtilityEchoTask("hello")
+	if err != nil {
+		appLogger.Error("failed to create echo task", "error", err)
+		return
+	}
+
 	tasks := []*asynq.Task{
-		asynq.NewTask("test:echo", []byte(`{"message":"hello"}`)),
-		asynq.NewTask("test:longsleep", []byte(`{}`)),
-		asynq.NewTask("test:ping", []byte(`{}`)),
+		echoTask,
+		utilityAsynq.CreateUtilityLongSleepTask(),
+		utilityAsynq.CreateUtilityPingTask(),
 	}
 	for _, task := range tasks {
 		info, err := asynqClient.EnqueueContext(
 			ctx,
 			task,
-			asynq.Queue("test"),
+			asynq.Queue("sharelib:utility"),
 		)
 		if err != nil {
 			appLogger.Error("failed to enqueue task",
